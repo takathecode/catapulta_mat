@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catapulta Medieval - Função do 2º Grau</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4e9d8;
+            color: #2c1a0c;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: #5a3e2b;
+            color: #fff3e0;
+            text-align: center;
+            padding: 1.5rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        header h1 {
+            font-size: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .card {
+            background: #fffef7;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        h2 {
+            color: #7a4a2c;
+            border-left: 6px solid #c28a4e;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Estilos do Carrossel */
+        .carrossel-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 1rem auto;
+            overflow: hidden;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            background: #2c1a0c;
+        }
+
+        .carrossel-slides {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .slide {
+            min-width: 100%;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .slide img, .slide video {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.3s;
+        }
+
+        .slide img:hover {
+            transform: scale(1.02);
+        }
+
+        .slide video {
+            background: #000;
+        }
+
+        .legenda {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .seta {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(90, 62, 43, 0.8);
+            color: white;
+            border: none;
+            padding: 1rem;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: background 0.3s;
+            z-index: 10;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .seta:hover {
+            background: #7a4a2c;
+        }
+
+        .seta-esquerda {
+            left: 10px;
+        }
+
+        .seta-direita {
+            right: 10px;
+        }
+
+        .indicadores {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .indicador {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .indicador.ativo {
+            background: #c28a4e;
+            transform: scale(1.2);
+        }
+
+        /* Modal de Zoom */
+        .modal-zoom {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-zoom.active {
+            display: flex;
+        }
+
+        .modal-conteudo {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+            animation: zoomIn 0.3s;
+        }
+
+        @keyframes zoomIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-conteudo img {
+            width: 100%;
+            height: auto;
+            max-height: 90vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .modal-fechar {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            background: #c28a4e;
+            color: white;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .modal-fechar:hover {
+            background: #7a4a2c;
+            transform: rotate(90deg);
+        }
+
+        .modal-legenda {
+            position: absolute;
+            bottom: -40px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* Tooltip de instrução */
+        .zoom-tooltip {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .slide:hover .zoom-tooltip {
+            opacity: 1;
+        }
+
+        /* Formulário */
+        .form-group {
+            margin: 1rem 0;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        button {
+            background: #7a4a2c;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: #5a3e2b;
+        }
+
+        .resultado {
+            background: #e9dfce;
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        canvas {
+            max-width: 100%;
+            margin: 1rem 0;
+        }
+
+        .info-tooltip {
+            font-size: 0.85rem;
+            color: #7a6a5a;
+            margin-top: 0.25rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: #5a3e2b;
+            color: #fff3e0;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .seta {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+                padding: 0.5rem;
+            }
+            
+            .slide img, .slide video {
+                height: 300px;
+            }
+            
+            .modal-fechar {
+                top: -30px;
+                width: 40px;
+                height: 40px;
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1> Catapulta Medieval e a Função do 2º Grau</h1>
+        <p>Interdisciplinaridade: Matemática + História + Tecnologia</p>
+    </header>
+
+    <div class="container">
+        <!-- Seção de Explicação Teórica -->
+        <div class="card">
+            <h2>📐 O que é uma Função do 2º Grau?</h2>
+            <p>A função do segundo grau tem a forma <strong>h(t) = at² + bt + c</strong>, onde <strong>a, b, c</strong> são constantes e <strong>a ≠ 0</strong>. Seu gráfico é uma <strong>parábola</strong>.</p>
+            <ul>
+                <li>Se <strong>a > 0</strong>, a parábola tem concavidade para cima (mínimo).</li>
+                <li>Se <strong>a < 0</strong>, a concavidade é para baixo (máximo).</li>
+            </ul>
+            <p>No movimento da catapulta, a altura da pedra segue essa lei, pois a aceleração da gravidade é constante. O ponto mais alto da trajetória é o <strong>vértice</strong> da parábola.</p>
+            <p><strong>📌 Fórmulas importantes:</strong></p>
+            <ul>
+                <li>Vértice: <strong>t_v = -b/(2a)</strong> e <strong>h_v = -Δ/(4a)</strong></li>
+                <li>Raízes: resolvemos <strong>at² + bt + c = 0</strong> por Bhaskara.</li>
+            </ul>
+        </div>
+
+        <!-- Carrossel de Imagens e Vídeos -->
+        <div class="card">
+            <h2>🏗️ Galeria da Nossa Catapulta</h2>
+            <p>Confira imagens da construção e vídeos do lançamento da nossa catapulta de palitos de sorvete!</p>    
+            
+            <div class="carrossel-container">
+                <button class="seta seta-esquerda" onclick="moverCarrossel(-1)">❮</button>
+                <div class="carrossel-slides" id="carrosselSlides">
+                    <!-- Slide 1 - Imagem da construção -->
+                    <div class="slide" data-zoom-img="./vd_img/catapultafoto.jpg">
+                        <img src="./vd_img/catapultafoto.jpg" alt="Catapulta vista frontal">
+                        <div class="legenda"> Vista frontal da catapulta construída com palitos de sorvete</div>
+                        <div class="zoom-tooltip"> Clique e segure para ampliar</div>
+                    </div>
+                    <!-- Slide 2 - Imagem de detalhe -->
+                    <div class="slide" data-zoom-img="./vd_img/WhatsApp Image 2026-03-23 at 20.46.07.jpeg">
+                        <img src="./vd_img/WhatsApp Image 2026-03-23 at 20.46.07.jpeg" alt="Detalhe da estrutura">
+                        <div class="legenda"> Detalhe da estrutura e mecanismo de lançamento</div>
+                        <div class="zoom-tooltip"> Clique e segure para ampliar</div>
+                    </div>
+                    <!-- Slide 3 - Vídeo do lançamento -->
+                    <div class="slide">
+                        <video controls>
+                            <source src="./vd_img/WhatsApp Video 2026-03-23 at 21.21.30.mp4" type="video/mp4">
+                        </video>
+                        <div class="legenda"> Vídeo: Lançamento da pedra</div>
+                    </div>
+                </div>
+                <button class="seta seta-direita" onclick="moverCarrossel(1)">❯</button>
+                <div class="indicadores" id="indicadores"></div>
+            </div>
+            
+
+        </div>
+
+        <!-- Simulador Interativo -->
+        <div class="card">
+            <h2>🚀 Simulador da Trajetória</h2>
+            <p>Insira os valores hipotéticos do lançamento da pedra:</p>
+            <div class="form-group">
+                <label>Tempo total no ar (segundos):</label>
+                <input type="number" id="tempoTotal" step="0.1" value="2.0" min="0.1">
+                <div class="info-tooltip">⏱️ A pedra sai do solo e retorna ao solo.</div>
+            </div>
+            <div class="form-group">
+                <label>Altura máxima alcançada (metros):</label>
+                <input type="number" id="alturaMax" step="0.1" value="5.0" min="0.1">
+                <div class="info-tooltip">📏 Ponto mais alto da trajetória.</div>
+            </div>
+            <button id="calcularBtn">Calcular Lei de Formação e Gerar Gráfico</button>
+
+            <div id="resultado" class="resultado">
+                <strong>Lei de formação:</strong> <span id="funcaoTexto">-5.00t² + 10.00t</span><br>
+                <strong>Altura após 2 segundos:</strong> <span id="alturaDois">0.00</span> m<br>
+                <strong>Vértice:</strong> <span id="verticeInfo">t = 1.00s, h = 5.00m</span><br>
+                <strong>Raízes:</strong> <span id="raizesInfo">t = 0s e t = 2.00s</span>
+            </div>
+
+            <canvas id="grafico" width="600" height="400"></canvas>
+            <div class="info-tooltip">🔍 O gráfico mostra a altura da pedra ao longo do tempo. O ponto mais alto é o vértice da parábola.</div>
+        </div>
+    </div>
+
+    <!-- Modal de Zoom -->
+    <div id="modalZoom" class="modal-zoom">
+        <div class="modal-conteudo">
+            <button class="modal-fechar" onclick="fecharModal()">✕</button>
+            <img id="modalImagem" src="" alt="Imagem ampliada">
+            <div id="modalLegenda" class="modal-legenda"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Projeto interdisciplinar - Matemática, História e Desenvolvimento de Sistemas | Catapulta Medieval</p>
+        <p>Integrantes: <strong>Felippe T -</strong> <strong>Arthur -</strong> <strong>Felipe M -</strong> <strong>Guilherme P -</strong> <strong>Rafael -</strong> <strong>Vitor J</strong></p>
+        <p>📸 Imagens da nossa catapulta | 🎬 Vídeo do lançamento | 📐 Funções do 2º grau aplicadas</p>
+    </footer>
+
+    <script>
+        let chart;
+        let slideAtual = 0;
+        let totalSlides;
+        let timerZoom;
+        let imagemAtual = null;
+
+        // ========== FUNÇÕES DO ZOOM ==========
+        function abrirModal(imgSrc, legenda) {
+            const modal = document.getElementById('modalZoom');
+            const modalImg = document.getElementById('modalImagem');
+            const modalLegenda = document.getElementById('modalLegenda');
+            
+            modalImg.src = imgSrc;
+            modalLegenda.textContent = legenda;
+            modal.classList.add('active');
+            
+            // Impedir scroll da página
+            document.body.style.overflow = 'hidden';
+        }
+
+        function fecharModal() {
+            const modal = document.getElementById('modalZoom');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            
+            // Limpar timer se estiver ativo
+            if (timerZoom) {
+                clearTimeout(timerZoom);
+                timerZoom = null;
+            }
+        }
+
+        function iniciarZoom(elemento) {
+            // Verificar se o slide tem imagem e se não é vídeo
+            const img = elemento.querySelector('img');
+            const video = elemento.querySelector('video');
+            
+            if (img && !video) {
+                // Pega a imagem ampliada do data-zoom-img ou usa a própria imagem
+                const zoomSrc = elemento.getAttribute('data-zoom-img') || img.src;
+                const legenda = elemento.querySelector('.legenda')?.textContent || 'Imagem ampliada';
+                
+                timerZoom = setTimeout(() => {
+                    abrirModal(zoomSrc, legenda);
+                }, 1000); // 500ms = 0.5 segundos
+            }
+        }
+
+        function cancelarZoom() {
+            if (timerZoom) {
+                clearTimeout(timerZoom);
+                timerZoom = null;
+            }
+        }
+
+        // ========== FUNÇÕES DO CARROSSEL ==========
+        function atualizarCarrossel() {
+            const slides = document.querySelector('.carrossel-slides');
+            const indicadores = document.querySelectorAll('.indicador');
+            
+            if (slides) {
+                slides.style.transform = `translateX(-${slideAtual * 100}%)`;
+            }
+            
+            indicadores.forEach((ind, index) => {
+                if (index === slideAtual) {
+                    ind.classList.add('ativo');
+                } else {
+                    ind.classList.remove('ativo');
+                }
+            });
+        }
+
+        function moverCarrossel(direcao) {
+            const slides = document.querySelectorAll('.slide');
+            totalSlides = slides.length;
+            
+            slideAtual += direcao;
+            
+            if (slideAtual >= totalSlides) {
+                slideAtual = 0;
+            }
+            if (slideAtual < 0) {
+                slideAtual = totalSlides - 1;
+            }
+            
+            atualizarCarrossel();
+        }
+
+        function irParaSlide(index) {
+            slideAtual = index;
+            atualizarCarrossel();
+        }
+
+        function criarIndicadores() {
+            const slides = document.querySelectorAll('.slide');
+            const containerIndicadores = document.getElementById('indicadores');
+            
+            if (!containerIndicadores) return;
+            
+            containerIndicadores.innerHTML = '';
+            totalSlides = slides.length;
+            
+            for (let i = 0; i < totalSlides; i++) {
+                const indicador = document.createElement('div');
+                indicador.classList.add('indicador');
+                if (i === 0) indicador.classList.add('ativo');
+                indicador.onclick = () => irParaSlide(i);
+                containerIndicadores.appendChild(indicador);
+            }
+        }
+
+        // Adicionar eventos de zoom em todos os slides com imagem
+        function adicionarEventosZoom() {
+            const slides = document.querySelectorAll('.slide');
+            slides.forEach(slide => {
+                const img = slide.querySelector('img');
+                if (img) {
+                    slide.addEventListener('mouseenter', () => iniciarZoom(slide));
+                    slide.addEventListener('mouseleave', cancelarZoom);
+                    slide.addEventListener('click', (e) => {
+                        // Se clicar e já tiver timer, cancela o zoom e abre imediatamente
+                        if (timerZoom) {
+                            clearTimeout(timerZoom);
+                            timerZoom = null;
+                            const zoomSrc = slide.getAttribute('data-zoom-img') || img.src;
+                            const legenda = slide.querySelector('.legenda')?.textContent || 'Imagem ampliada';
+                            abrirModal(zoomSrc, legenda);
+                        }
+                    });
+                }
+            });
+        }
+
+        // ========== FUNÇÕES DO SIMULADOR ==========
+        function calcularFuncao(tempoTotal, alturaMax) {
+            const tv = tempoTotal / 2;
+            const a = -4 * alturaMax / (tempoTotal * tempoTotal);
+            const b = -a * tempoTotal;
+            const c = 0;
+            return { a, b, c };
+        }
+
+        function calcularVertice(a, b, c) {
+            const tv = -b / (2 * a);
+            const hv = a * tv * tv + b * tv + c;
+            return { tv, hv };
+        }
+
+        function calcularRaizes(a, b, c) {
+            const delta = b * b - 4 * a * c;
+            if (delta < 0) return null;
+            const t1 = (-b + Math.sqrt(delta)) / (2 * a);
+            const t2 = (-b - Math.sqrt(delta)) / (2 * a);
+            return [t1, t2].sort((x, y) => x - y);
+        }
+
+        function atualizarSimulador() {
+            let tempoTotal = parseFloat(document.getElementById("tempoTotal").value);
+            let alturaMax = parseFloat(document.getElementById("alturaMax").value);
+
+            if (isNaN(tempoTotal) || tempoTotal <= 0) {
+                alert("⚠️ Tempo total deve ser maior que zero!");
+                return;
+            }
+            if (isNaN(alturaMax) || alturaMax <= 0) {
+                alert("⚠️ Altura máxima deve ser maior que zero!");
+                return;
+            }
+
+            const { a, b, c } = calcularFuncao(tempoTotal, alturaMax);
+            
+            // Atualizar função
+            const sinalB = b >= 0 ? '+' : '-';
+            const funcaoStr = `${a.toFixed(2)}t² ${sinalB} ${Math.abs(b).toFixed(2)}t`;
+            document.getElementById("funcaoTexto").innerText = funcaoStr;
+
+            // Calcular altura após 2 segundos
+            const t2 = 2;
+            let alturaApos2;
+            if (t2 <= tempoTotal) {
+                alturaApos2 = a * t2 * t2 + b * t2 + c;
+                document.getElementById("alturaDois").innerHTML = alturaApos2.toFixed(2) + " m";
+            } else {
+                document.getElementById("alturaDois").innerHTML = '<span style="color: #c28a4e;">⚠️ Pedra já caiu (fora do domínio) </span>';
+            }
+
+            // Calcular vértice
+            const { tv, hv } = calcularVertice(a, b, c);
+            document.getElementById("verticeInfo").innerHTML = `t = ${tv.toFixed(2)}s, h = ${hv.toFixed(2)}m`;
+
+            // Calcular raízes
+            const raizes = calcularRaizes(a, b, c);
+            if (raizes) {
+                document.getElementById("raizesInfo").innerHTML = `t = ${raizes[0].toFixed(2)}s e t = ${raizes[1].toFixed(2)}s`;
+            } else {
+                document.getElementById("raizesInfo").innerHTML = '<span style="color: #c28a4e;">⚠️ Sem raízes reais (não toca o solo?)</span>';
+            }
+
+            // Gerar dados para o gráfico
+            const pontos = [];
+            const passos = 100;
+            for (let i = 0; i <= passos; i++) {
+                let t = (tempoTotal * i) / passos;
+                let h = a * t * t + b * t + c;
+                if (h < 0) h = 0;
+                pontos.push({ t, h });
+            }
+
+            // Atualizar gráfico
+            if (chart) {
+                chart.destroy();
+            }
+            const ctx = document.getElementById('grafico').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: pontos.map(p => p.t.toFixed(2) + 's'),
+                    datasets: [{
+                        label: 'Altura (m)',
+                        data: pontos.map(p => p.h),
+                        borderColor: '#c28a4e',
+                        backgroundColor: 'rgba(194, 138, 78, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0.2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tempo (s)',
+                                color: '#2c1a0c'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Altura (m)',
+                                color: '#2c1a0c'
+                            },
+                            beginAtZero: true,
+                            min: 0
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Altura: ${context.raw.toFixed(2)} m`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalZoom').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Fechar com tecla ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                fecharModal();
+            }
+        });
+
+        // ========== INICIALIZAÇÃO ==========
+        window.addEventListener("load", () => {
+            criarIndicadores();
+            atualizarSimulador();
+            adicionarEventosZoom();
+        });
+
+        document.getElementById("calcularBtn").addEventListener("click", atualizarSimulador);
+
+        // Teclado para navegação no carrossel
+        document.addEventListener('keydown', (e) => {
+            const modalAtivo = document.getElementById('modalZoom').classList.contains('active');
+            if (!modalAtivo) {
+                if (e.key === 'ArrowLeft') {
+                    moverCarrossel(-1);
+                } else if (e.key === 'ArrowRight') {
+                    moverCarrossel(1);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
